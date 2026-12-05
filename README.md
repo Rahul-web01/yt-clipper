@@ -6,6 +6,37 @@ Give it a YouTube link or a video file. It transcribes the audio, uses an LLM to
 
 I built it to run four Shorts channels for paid clipping campaigns (Whop Content Rewards). It has produced and scheduled **89+ Shorts across 4 channels and 11 campaigns**, with a nightly job that creates fresh clips while I sleep.
 
+## Demo
+
+**See real output:** every Short on these channels was cut, captioned and titled by this tool.
+
+| Channel | Content |
+|---|---|
+| [Encore Clips](https://www.youtube.com/@EncoreClips1/shorts) | Live concert moments (music mode) |
+| [The Hard Road Clips](https://www.youtube.com/@TheHardRoadClips/shorts) | Recovery and athlete interviews |
+| [The Founder Files](https://www.youtube.com/@TheFounderFilesShorts/shorts) | Startup and business podcast clips |
+| [Love & Dating Shorts](https://www.youtube.com/@LoveAndDatingShorts/shorts) | Dating and relationship podcast clips |
+
+**One example, start to finish:**
+
+```bash
+.venv/bin/python clipper.py "https://www.youtube.com/watch?v=m35J9bbifTg" --campaign rideout --clips 3
+```
+
+From a full-length interview, this produced the 9:16 clip [▶ The Drug I Never Thought I'd Do](https://youtube.com/shorts/fcyK8sZ4w3c), with burned-in captions, plus this metadata file, written automatically:
+
+```text
+TITLE: The Drug I Never Thought I'd Do
+
+DESCRIPTION: Former NBA player Chris Herren reflects on the moment he first
+tried heroin and the devastation that followed.
+
+HASHTAGS: #theothersideofhard #kenrideout #shorts #chrisherren #recovery #addiction
+
+CALL TO ACTION: From The Other Side of Hard with Ken Rideout. Full episode on
+YouTube. @ken_rideout
+```
+
 ## How it works
 
 ```
