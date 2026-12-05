@@ -1,0 +1,19 @@
+{
+  "name": "First Press (Press On Ventures) - Whop / ClipFarm",
+  "overlay": "",
+  "layout": "fit",
+  "hashtags": [
+    "#business",
+    "#startup",
+    "#entrepreneur"
+  ],
+  "cta": "Full Episode on First Press by Press on Ventures YT. @firstpress-povc",
+  "banned_words": [
+    "fuck",
+    "shit",
+    "bitch",
+    "damn"
+  ],
+  "rules": "This is First Press, a business podcast by Press On Ventures about how brands get built. Each clip must teach ONE clear business lesson that makes sense on its own (e.g. how they found product-market fit, a pricing decision, a hiring lesson, a growth tactic). Clean and professional: no memes, no drama, no hype, no clickbait. Titles must be plain and specific, saying what the clip teaches (e.g. 'Why we raised prices before launch'). The description must be a short recap in your own words of what the clip teaches. Avoid clips with swearing.",
+  "hook": false
+}

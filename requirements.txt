@@ -1,0 +1,9 @@
+faster-whisper
+yt-dlp
+openai
+python-dotenv
+imageio-ffmpeg
+numpy
+google-api-python-client
+google-auth-oauthlib
+google-auth-httplib2

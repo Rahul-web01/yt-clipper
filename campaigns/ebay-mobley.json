@@ -1,0 +1,18 @@
+{
+  "name": "eBay Live: Evan Mobley - TopDRWR Distribution",
+  "overlay": "EVAN MOBLEY\nLIVE ON EBAY",
+  "hashtags": [
+    "#ebaylive",
+    "#primetimesportsframing"
+  ],
+  "cta": "Evan Mobley live on eBay Live. @ebaylive",
+  "banned_words": [
+    "checkout",
+    "buy now",
+    "shipping",
+    "promo code"
+  ],
+  "rules": "This is an eBay Live stream (live trading-card breaks / collectibles) with Evan Mobley, Cleveland Cavaliers NBA All-Star. Pick moments that are fun, surprising or emotional: big card pulls, funny stories, career stories, reactions. Each clip must open on the strongest line or reaction in its first 3 seconds and have a clear ending. Titles and descriptions must only use what was actually said - no invented quotes. Name Evan Mobley in the description. Skip quiet moments, technical stream issues, prices/checkout talk, and anything rude, NSFW or about drugs or alcohol.",
+  "layout": "fit",
+  "hook": true
+}

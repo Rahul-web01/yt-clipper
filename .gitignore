@@ -1,0 +1,17 @@
+.env
+.venv/
+work/
+output/
+client_secret.json
+channels/
+*.mp4
+*.mkv
+*.webm
+*.m4a
+*.wav
+*.mp3
+__pycache__/
+*.pickle
+token*.json
+upload-queue/
+nightly-sources.txt

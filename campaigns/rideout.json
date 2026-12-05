@@ -1,0 +1,21 @@
+{
+  "name": "Clip The Other Side of Hard with Ken Rideout - Whop / RIDEOUT",
+  "overlay": "THE OTHER SIDE OF HARD\nWITH KEN RIDEOUT",
+  "hashtags": [
+    "#theothersideofhard",
+    "#kenrideout"
+  ],
+  "cta": "From The Other Side of Hard with Ken Rideout. Full episode on YouTube. @ken_rideout",
+  "banned_words": [
+    "nassar",
+    "team doctor",
+    "usa gymnastics doctor",
+    "sponsor",
+    "promo code",
+    "brought to you by",
+    "use code"
+  ],
+  "rules": "This is the podcast The Other Side of Hard with Ken Rideout. The guest is either Shawn Johnson East (Olympic gold medal gymnast) or Chris Herren (former NBA player who recovered from addiction) - work out which from the transcript. Each clip MUST open in its first 3 seconds on a confession, a hard number or a strong claim, and contain ONE complete story with a clear ending. The title and description must only use what the speaker actually said - no invented quotes or fake drama. The description MUST name the guest. Never pick ad reads or sponsor mentions. Never pick anything about Larry Nassar or USA Gymnastics team doctors. Never present drug use as fun or cool; Chris Herren clips must read as a recovery story. No health or medical claims.",
+  "layout": "zoom",
+  "hook": true
+}

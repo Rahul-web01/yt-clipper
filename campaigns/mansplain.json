@@ -1,0 +1,23 @@
+{
+ "name": "Let Him Mansplain Podcast - Whop / ClipLaunch",
+ "overlay": "",
+ "layout": "fit",
+ "hashtags": [
+  "#lethimmansplain",
+  "#dating",
+  "#relationships",
+  "#datingadvice",
+  "#marriage",
+  "#shorts"
+ ],
+ "cta": "From Let Him Mansplain, the weekly podcast asking where all the good men went. Full episodes on YouTube: Let Him Mansplain.",
+ "banned_words": [
+  "fuck",
+  "shit",
+  "bitch",
+  "damn",
+  "sex"
+ ],
+ "rules": "This is Let Him Mansplain, a weekly podcast where host Lily Kate asks men to open up about dating and marriage from a Christian point of view, to help women find good men. Each clip must be ONE complete, relatable moment a man explains about dating, attraction, commitment or marriage that women would want to hear, understandable on its own, with a strong first line as the hook. Keep it respectful and wholesome; no mocking women or men.",
+ "hook": false
+}
