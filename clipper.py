@@ -165,15 +165,22 @@ def candidate_models(client, forced: str):
 
 PROMPT = """You are a YouTube Shorts editor. Below is part of a timestamped transcript
 (numbers in brackets are seconds from the start of the video).
-Pick the {n} best self-contained moments for Shorts. Each must be {mn}-{mx} seconds long,
-START EXACTLY on the most gripping sentence of the moment (a confession, a shocking number or a strong claim):
-no setup, greetings or small talk before it. End at the end of a sentence. It must make sense on its own.
-Prefer strong hooks, surprising facts, emotion, humour or a clear lesson.
+Pick the {n} best self-contained moments for Shorts. Each must be {mn}-{mx} seconds long.
+Every clip must deliver ONE complete, useful point that a viewer can learn from and apply:
+include the context needed to understand it, the key idea or story, and the takeaway or conclusion.
+Never cut in the middle of an explanation and never pick a moment that needs earlier context to make sense.
+Start on a strong, attention-grabbing sentence that belongs to that point (skip greetings and small talk),
+and end only after the point is finished, at the end of a sentence.
+Prefer practical lessons, surprising facts backed by an explanation, and memorable stories with a clear message.
+A clip may join 2-3 separate parts of the transcript ("segments") when they cover the SAME theme and together
+give more useful points (e.g. a problem, then the fix, then the result). Order them so they flow naturally and
+make sense back to back; each segment must start and end on full sentences. Total length {mn}-{mx} seconds.
+If one continuous part is already complete, use a single segment.
 {rules}
 Give each a score from 1 to 10 for how likely it is to go viral.
 
 Reply with ONLY a JSON array, no other text:
-[{{"start": 12.3, "end": 55.0, "score": 8, "title": "catchy title under 60 chars",
+[{{"segments": [[12.3, 40.0], [310.5, 338.0]], "score": 8, "title": "catchy title under 60 chars",
    "hook": "on-screen hook for the first 3 seconds, max 7 words, true to what is said",
    "description": "1-2 sentence description", "hashtags": ["#shorts", "#tag"]}}]
 
@@ -206,7 +213,16 @@ def ask_models(client, models, prompt):
                 )
                 text = r.choices[0].message.content or ""
                 m = re.search(r"\[.*\]", text, re.S)
-                clips = [c for c in json.loads(m.group(0)) if float(c["end"]) > float(c["start"])]
+                if not m:
+                    raise ValueError("no JSON list in reply")
+                clips = []
+                for c in json.loads(m.group(0)):
+                    try:
+                        sg = segs(c)
+                    except (KeyError, ValueError, TypeError):
+                        continue
+                    c["segments"], c["start"], c["end"] = sg, sg[0][0], sg[-1][1]
+                    clips.append(c)
                 if clips:
                     return clips
                 break
@@ -225,6 +241,15 @@ def ask_models(client, models, prompt):
     return []
 
 
+def segs(c):
+    """Clip parts as [[start, end], ...]; accepts the new 'segments' list or old start/end."""
+    raw = c.get("segments") or [[c["start"], c["end"]]]
+    out = [[float(s), float(e)] for s, e in raw if float(e) > float(s)]
+    if not out:
+        raise ValueError("no segments")
+    return out
+
+
 def pick_highlights(lines, n, mn, mx, rules="", banned=(), used=()):
     client, forced = make_client()
     models = candidate_models(client, forced)
@@ -237,14 +262,20 @@ def pick_highlights(lines, n, mn, mx, rules="", banned=(), used=()):
                                                            rules=f"Campaign rules you MUST follow: {rules}" if rules else ""))
     ok = []
     for c in found:
-        s0, e0 = float(c["start"]), float(c["end"])
-        text = " ".join(t for s, e, t in lines if e > s0 and s < e0).lower()
+        try:
+            sg = segs(c)
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue
+        c["segments"], c["start"], c["end"] = sg, sg[0][0], sg[-1][1]
+        s0 = sg[0][0]
+        dur = sum(e - s for s, e in sg)
+        text = " ".join(t for s, e, t in lines if any(e > a and s < b for a, b in sg)).lower()
         bad = [b for b in banned if b in text]
-        if e0 - s0 < mn - 1:
-            print(f"  skipped {s0:.0f}s: too short ({e0 - s0:.0f}s, campaign needs {mn}+)")
+        if dur < mn - 1:
+            print(f"  skipped {s0:.0f}s: too short ({dur:.0f}s, campaign needs {mn}+)")
         elif bad:
             print(f"  skipped {s0:.0f}s: mentions {bad[0]!r} (not allowed)")
-        elif any(s0 < ue and e0 > us for us, ue in used):
+        elif any(a < ue and b > us for us, ue in used for a, b in sg):
             print(f"  skipped {s0:.0f}s: already clipped before")
         else:
             ok.append(c)
@@ -264,7 +295,7 @@ def fmt_ts(t):
     return f"{int(h):02}:{int(m):02}:{int(s):02},{int(round((s % 1) * 1000)):03}"
 
 
-def write_srt(words, start, end, path: Path, per_line=4):
+def write_srt(words, start, end, path: Path, per_line=3):
     chunk, items = [], []
     for ws, we, w in words:
         if ws >= start and we <= end and w:
@@ -332,17 +363,39 @@ LAYOUTS = {
 }
 
 
+def join_segments(video: Path, sg, out: Path):
+    """Stitch several [start, end] parts of the video into one file, in order."""
+    n = len(sg)
+    parts = "".join(f"[0:v]trim={a:.2f}:{b:.2f},setpts=PTS-STARTPTS[v{i}];"
+                    f"[0:a]atrim={a:.2f}:{b:.2f},asetpts=PTS-STARTPTS[a{i}];" for i, (a, b) in enumerate(sg))
+    fc = parts + "".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[v][a]"
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(video), "-filter_complex", fc,
+                   "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                   "-c:a", "aac", "-b:a", "192k", str(out)], check=True)
+
+
+def shift_words(words, sg):
+    """Move word timings onto the joined timeline."""
+    out, off = [], 0.0
+    for a, b in sg:
+        out += [(ws - a + off, we - a + off, w) for ws, we, w in words if ws >= a and we <= b]
+        off += b - a
+    return out
+
+
 def cut(video: Path, start, end, srt: Path, out: Path, overlay: str = "", layout: str = "crop", hook: str = ""):
     vf = LAYOUTS[layout]
+    # thin yellow progress bar along the bottom keeps viewers watching to the end
+    vf += f",drawbox=x=0:y=ih-16:w=iw*t/{max(end - start, 1):.2f}:h=16:color=0xFFD23F@0.95:t=fill"
     if overlay and Path(FONT).exists():
         tf = out.with_suffix(".overlay.txt")
         tf.write_text(overlay, encoding="utf-8")
-        vf += (f",drawtext=fontfile='{FONT}':textfile='{tf}':fontsize=54:fontcolor=white"
+        vf += (f",drawtext=expansion=none:fontfile='{FONT}':textfile='{tf}':fontsize=54:fontcolor=white"
                ":text_align=C:line_spacing=10:box=1:boxcolor=black@0.6:boxborderw=18:x=(w-text_w)/2:y=170")
     if hook and Path(FONT).exists():  # big yellow hook, first 3.5 seconds only
         hf = out.with_suffix(".hook.txt")
         hf.write_text(wrap_lines(hook.upper(), 22), encoding="utf-8")
-        vf += (f",drawtext=fontfile='{FONT}':textfile='{hf}':fontsize=62:fontcolor=0xFFD23F"
+        vf += (f",drawtext=expansion=none:fontfile='{FONT}':textfile='{hf}':fontsize=62:fontcolor=0xFFD23F"
                ":text_align=C:line_spacing=12:borderw=5:bordercolor=black:x=(w-text_w)/2:y=360"
                ":enable='lt(t,3.5)'")
     base = [FFMPEG, "-y", "-loglevel", "error", "-ss", f"{start:.2f}", "-to", f"{end:.2f}", "-i", str(video)]
@@ -350,7 +403,8 @@ def cut(video: Path, start, end, srt: Path, out: Path, overlay: str = "", layout
     if srt is None:  # music mode: no captions, live audio untouched
         subprocess.run(base + ["-vf", vf] + enc, check=True)
         return True
-    style = "Fontname=Arial,Fontsize=16,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=3,Alignment=2,MarginV=60"
+    style = ("Fontname=Arial,Fontsize=19,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+             "BackColour=&H80000000,Outline=4,Shadow=2,Alignment=2,MarginV=90")
     srt_arg = str(srt).replace("\\", "/").replace(":", "\\:")
     try:
         subprocess.run(base + ["-vf", f"{vf},subtitles='{srt_arg}':force_style='{style}'"] + enc, check=True)
@@ -365,8 +419,8 @@ def main():
     ap = argparse.ArgumentParser(description="Make YouTube Shorts from a long video using free AI models.")
     ap.add_argument("source", help="YouTube URL or local video file")
     ap.add_argument("--clips", type=int, default=3)
-    ap.add_argument("--min", type=int, default=20, help="min clip seconds")
-    ap.add_argument("--max", type=int, default=59, help="max clip seconds")
+    ap.add_argument("--min", type=int, default=45, help="min clip seconds")
+    ap.add_argument("--max", type=int, default=90, help="max clip seconds")
     ap.add_argument("--whisper", default="small", help="tiny/base/small/medium (bigger = better, slower)")
     ap.add_argument("--layout", choices=list(LAYOUTS), help="crop (one person) or fit (podcasts, shows everyone)")
     ap.add_argument("--name", help="folder name for this video's clips (default: the video title)")
@@ -408,7 +462,7 @@ def main():
         clips = pick_highlights(lines, a.clips, a.min, a.max, camp.get("rules", ""), camp.get("banned_words", []), used)
         if used_f:
             used_f.parent.mkdir(parents=True, exist_ok=True)
-            used_f.write_text(json.dumps(used + [[float(c["start"]), float(c["end"])] for c in clips]))
+            used_f.write_text(json.dumps(used + [sg for c in clips for sg in c["segments"]]))
 
     # output/<campaign>/<video title>/01 - <clip title>.mp4  (easy to find)
     group = safe_name(a.campaign or "no-campaign")
@@ -416,14 +470,24 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     for i, c in enumerate(clips, 1):
         s, e = float(c["start"]), min(float(c["end"]), float(c["start"]) + a.max)
-        print(f"Cutting clip {i}: {s:.1f}s - {e:.1f}s  {c.get('title', '')}")
+        src, cw = video, words
+        if not music and len(c.get("segments", [])) > 1:
+            sg = c["segments"]
+            print(f"Cutting clip {i}: {len(sg)} parts " + ", ".join(f"{x:.0f}-{y:.0f}s" for x, y in sg)
+                  + f"  {c.get('title', '')}")
+            src = WORK / f"joined-{i}.mp4"
+            join_segments(video, sg, src)
+            cw = shift_words(words, sg)
+            s, e = 0.0, sum(y - x for x, y in sg)
+        else:
+            print(f"Cutting clip {i}: {s:.1f}s - {e:.1f}s  {c.get('title', '')}")
         name = f"{i:02d} - {safe_name((c.get('onscreen') or c.get('title', '')).replace(chr(10), ' - '), 60)}"
         srt = None
         if not music:
             srt = folder / f"{name}.srt"
-            write_srt(words, s, e, srt)
+            write_srt(cw, s, e, srt)
         overlay = wrap_lines(c["onscreen"]) if music else camp.get("overlay", "")
-        cut(video, s, e, srt, folder / f"{name}.mp4", overlay,
+        cut(src, s, e, srt, folder / f"{name}.mp4", overlay,
             a.layout or camp.get("layout", "crop"), c.get("hook", "") if camp.get("hook", True) and not music else "")
         (folder / f"{name}.hook.txt").unlink(missing_ok=True)
         (folder / f"{name}.overlay.txt").unlink(missing_ok=True)
