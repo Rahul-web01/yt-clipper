@@ -1,0 +1,10 @@
+{
+  "name": "TJR $100K Clipping Campaign - Reach",
+  "overlay": "",
+  "layout": "crop",
+  "hashtags": ["#TJR", "#trading", "#motivation", "#mindset"],
+  "cta": "Follow @TJRTrades on YouTube for more.",
+  "banned_words": ["fuck", "shit", "bitch"],
+  "rules": "TJR is a trader and entrepreneur who talks about trading, discipline, money and self-improvement. Each clip must deliver ONE complete, useful idea a viewer can apply (a trading principle, a discipline habit, a money lesson, a mindset shift), with the context and the takeaway. Never promise guaranteed profits or give specific buy/sell advice. The caption MUST include #TJR. Title: plain and specific about the idea.",
+  "hook": true
+}

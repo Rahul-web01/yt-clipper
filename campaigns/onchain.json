@@ -1,0 +1,10 @@
+{
+  "name": "Onchain Capital Podcast - Copy Clips ($3 CPM)",
+  "overlay": "",
+  "layout": "fit",
+  "hashtags": ["#onchaincapital", "#crypto", "#finance", "#investing"],
+  "cta": "Full episode on the Onchain Capital Podcast: youtube.com/@OnchainCapital",
+  "banned_words": ["fuck", "shit", "bitch"],
+  "rules": "This is the Onchain Capital Podcast: founders, VCs and finance leaders on crypto, AI, real-world assets and startups. Each clip must teach ONE clear, practical finance, investing or startup lesson that a viewer can learn from on its own (what it is, why it matters, what to do). Never present anything as guaranteed returns or personal financial advice. Clean and professional, no hype or clickbait. Title: plain and specific about the lesson. Description: a short recap in your own words.",
+  "hook": true
+}

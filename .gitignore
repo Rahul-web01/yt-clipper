@@ -16,3 +16,5 @@ token*.json
 upload-queue/
 nightly-sources.txt
 clients/
+.vscode/
+.clinerules
