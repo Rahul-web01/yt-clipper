@@ -1,0 +1,9 @@
+.git
+.venv
+work
+output
+upload-queue
+clients
+channels
+.env
+*.mp4
