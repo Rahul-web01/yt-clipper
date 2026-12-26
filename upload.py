@@ -22,6 +22,7 @@ CHANNELS = ROOT / "channels"
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/yt-analytics.readonly",  # views + watch time for stats.py
 ]
 
 
@@ -47,7 +48,8 @@ def read_clips(folder: Path):
         clips.append({
             "file": mp4,
             "title": meta["TITLE"][:100],
-            "description": "\n\n".join(x for x in (meta["DESCRIPTION"], meta["CALL TO ACTION"], " ".join(tags)) if x)[:5000],
+            "description": "\n\n".join(
+                x for x in (meta["DESCRIPTION"], meta["CALL TO ACTION"], " ".join(tags)) if x)[:5000],
             "tags": [t.lstrip("#") for t in tags][:15],
         })
     if not clips:
@@ -118,6 +120,9 @@ def list_channels():
 def send(folder: Path, name: str, privacy: str, start: str | None, at: str, every: int):
     from googleapiclient.http import MediaFileUpload
 
+    from ytclipper import jobs
+
+    db = jobs.connect()
     clips = read_clips(folder)
     yt = youtube_for(name)
     print(f"Uploading {len(clips)} clip(s) to: {channel_title(yt)}")
@@ -127,7 +132,7 @@ def send(folder: Path, name: str, privacy: str, start: str | None, at: str, ever
         privacy = "private"  # YouTube requires private for scheduled videos
     for c in clips:
         done_marker = c["file"].with_suffix(f".uploaded-{name}")
-        if done_marker.exists():
+        if jobs.upload_status(db, c["file"].resolve())[0] == "uploaded" or done_marker.exists():
             print(f"  {c['file'].name}: already uploaded to '{name}', skipping")
             continue
         status = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
@@ -146,6 +151,7 @@ def send(folder: Path, name: str, privacy: str, start: str | None, at: str, ever
             _, resp = req.next_chunk()
         vid = resp["id"]
         done_marker.write_text(json.dumps({"id": vid, "url": f"https://youtube.com/shorts/{vid}"}))
+        jobs.mark_uploaded(db, c["file"].resolve(), vid, name)
         print(f"    done: https://youtube.com/shorts/{vid}")
         if when:
             when += timedelta(days=every)
