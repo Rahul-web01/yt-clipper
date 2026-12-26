@@ -37,6 +37,47 @@ CALL TO ACTION: From The Other Side of Hard with Ken Rideout. Full episode on
 YouTube. @ken_rideout
 ```
 
+[![CI](https://github.com/Rahul-web01/yt-clipper/actions/workflows/ci.yml/badge.svg)](https://github.com/Rahul-web01/yt-clipper/actions/workflows/ci.yml)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[YouTube link / file] --> B[download.py<br>yt-dlp]
+  B --> C[transcribe.py<br>faster-whisper, cached by video id]
+  C --> D[highlights.py<br>free LLMs via OmniRoute,<br>fallback chain + validation]
+  D --> E[render.py<br>FFmpeg 9:16, captions, hook,<br>progress bar, parallel]
+  E --> F[metadata.py<br>title, description, hashtags]
+  F --> G[upload.py<br>YouTube Data API]
+  G --> H[stats.py / report.py / dashboard.py<br>views + retention by strategy]
+  J[(jobs.sqlite<br>stages, retries, clips, uploads, stats)] -.- C & D & E & G & H
+```
+
+Each step is its own module in `ytclipper/` and passes plain dataclasses (`Video`, `Transcript`, `Highlight`), so steps can be tested and swapped on their own. Every stage is recorded in a SQLite job database and retried with backoff on failure.
+
+## Performance
+
+Measured on a laptop CPU (8 threads, no GPU) with `scripts/bench.py`:
+
+| Step | Before | After | Change |
+|---|---|---|---|
+| Render 3 Shorts | 292 s (one by one) | 139 s (3 in parallel) | 2.1x faster |
+| Whisper `small`, 5 min of audio | 114 s (float32, no VAD) | 79 s (int8 + voice detection) | 31% faster |
+| Re-running a video already transcribed | full transcription | 0 s (cached by video id) | skipped |
+| Disk used by `work/` | 24 GB | under 0.5 GB (videos deleted after rendering) | 98% less |
+
+## Reliability and tooling
+
+- Job database with per-stage status, retries (5 s, 15 s backoff) and skip-if-done
+- OmniRoute health check (poll every 2 s, up to 90 s) and optional Telegram alerts for the nightly run
+- Uploads tracked by YouTube video id, so nothing is uploaded twice
+- 31 pytest tests (formatting, captions, broken LLM output, campaign rules, job DB, an end-to-end render), run with ruff on every push
+- `Dockerfile` with fonts and Node.js included
+
+## Content rights
+
+Clips are made for brand campaigns that license their footage to clippers (Whop Content Rewards), or as free samples offered to the podcast's own owner. Don't post other people's content without permission.
+
 ## How it works
 
 ```
