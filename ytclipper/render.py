@@ -121,6 +121,7 @@ def render_clip(job: dict) -> str:
     src, s, e = Path(job["video"]), segs[0][0], segs[-1][1]
     joined = None
     if len(segs) > 1:
+        WORK.mkdir(parents=True, exist_ok=True)
         joined = WORK / f"joined-{job['tag']}.mp4"
         join_segments(src, segs, joined)
         src, words, s, e = joined, shift_words(words, segs), 0.0, sum(b - a for a, b in segs)
